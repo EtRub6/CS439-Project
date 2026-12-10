@@ -2,63 +2,51 @@
 \usepackage[T1]{fontenc}
 \usepackage{mathptmx}
 \usepackage{courier}
-\usepackage[margin=0.6in]{geometry}
+\usepackage[margin=0.55in]{geometry}
 \usepackage{booktabs,graphicx,enumitem}
 \usepackage[hidelinks]{hyperref}
 \usepackage{titlesec}
 \titleformat{\section}{\large\bfseries}{}{0pt}{}
-\titlespacing*{\section}{0pt}{6pt}{2pt}
-\setlist{nosep,leftmargin=1.2em}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\setlist{nosep,leftmargin=1.2em,itemsep=1pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
 \pagestyle{empty}
 \graphicspath{{../figures/}}
 \begin{document}
 \begin{center}
-{\LARGE\bfseries Predicting Diagnosed Diabetes with Ensemble Methods}\\[3pt]
+{\LARGE\bfseries Can a Few Survey Questions Tell Who Has Diabetes?}\\[3pt]
 {\large CS 439 Final Project Summary \textbullet{} Group 70: Ethan Rubinstein and Laksh Trivedi}\\[2pt]
 \small Code, notebook and dashboard: \url{https://github.com/EtRub6/CS439-Project}
 \end{center}
 
-\section{Problem}
-Can answers to a national health survey predict who has been told they have diabetes, and does combining several models beat the best single model? We also asked how the diabetes rate changed over the years.
+\section{Why we did this}
+About 1 in 9 U.S. adults has diagnosed diabetes, and many more don't know they have it. Doctors can't blood-test everyone, so a short questionnaire that picks out \emph{who should get tested} would be useful. We asked two questions: \textbf{how well can everyday survey answers predict diabetes}, and \textbf{do more complex or combined models do it better than one good model?}
 
-\section{Data}
-\textbf{1,035,367 U.S. adults} from two CDC surveys: BRFSS 2021 and 2023 (853,127) and NHIS 2019--2024 (182,240), cleaned into one format by HCDD v0.2.1 (Zenodo) from the CDC annual survey files. We used the 17 questions both surveys ask (age, BMI, general health, blood pressure and cholesterol and their medicines, heart disease, stroke, smoking, exercise, depression and demographics). 13.1\% of people are diabetic. The Stage 2 file (BRFSS 2015, 229,474 people) was used for the year-to-year comparison.
+\section{What we did}
+We used \textbf{1,035,367 U.S. adults} from two CDC health surveys (BRFSS 2021 and 2023, NHIS 2019--2024), with 17 questions both surveys ask: age, BMI, general health, blood pressure, cholesterol and their medicines, heart disease, stroke, smoking, exercise, depression and background. We trained five models on 80\% of the people and tested them on the other 20\% (207,074 people they never saw). We then combined the five models in three ways (averaging them, and \emph{stacking}, where a sixth model, logistic regression or Naive Bayes, learns how much to trust each one). Finally, we used the survey weights to track the diabetes rate by year, and tested whether a model trained on older data still works on newer data.
 
-\section{Methods}
-Stratified 80/20 split; five classifiers with balanced class weights (Logistic Regression, Decision Tree, Random Forest, AdaBoost, Gradient Boosting); 5-fold cross-validation; three combiners trained on out-of-fold predictions (soft voting, stacking with Logistic Regression, stacking with Naive Bayes); survey-weighted national rates by year; a test of models trained on an older year.
-
-\section{Key results}
-\noindent\begin{minipage}[t]{0.5\textwidth}\vspace{0pt}
-\small
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Model (test set, 207,074 people) & ROC-AUC & Recall\\
-\midrule
-\textbf{Gradient Boosting} & \textbf{0.845} & \textbf{81.5\%}\\
-Stacking (Logistic Regression) & 0.844 & 80.6\%\\
-Soft voting (average of 5) & 0.842 & 79.9\%\\
-Stacking (Naive Bayes) & 0.842 & 81.3\%\\
-Random Forest & 0.840 & 80.4\%\\
-AdaBoost & 0.837 & 78.2\%\\
-Decision Tree & 0.835 & 79.9\%\\
-Logistic Regression & 0.833 & 77.2\%\\
-\bottomrule
-\end{tabular}
+\section{What we found}
+\begin{minipage}[t]{0.49\textwidth}\vspace{0pt}
+\begin{itemize}
+\item \textbf{Survey answers work.} The best model (Gradient Boosting) has a ROC-AUC of \textbf{0.845}: shown one diabetic and one non-diabetic person, it gives the diabetic the higher risk score 84.5\% of the time. It catches \textbf{81.5\%} of diabetics while flagging about a third of adults.
+\item \textbf{All models score about the same} (0.833 to 0.845), and \textbf{combining them doesn't help}: stacking ties (0.844), averaging and Naive Bayes are slightly lower (0.842).
+\item \textbf{Diabetes is rising:} 9.4\% of adults in 2019 to 10.0\% in 2024 (NHIS), 11.4\% to 12.05\% from 2021 to 2023 (BRFSS), \textbf{within every age group}.
+\item \textbf{A 2015 model still works in 2021} (ROC-AUC 0.822 vs.\ 0.824) but predicts too few cases (13.8\% vs.\ 14.2\%).
+\end{itemize}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.47\textwidth}\vspace{0pt}
-\includegraphics[width=\linewidth]{final_years.png}
+\begin{minipage}[t]{0.48\textwidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{final_questions_vs_models.png}
 \end{minipage}
 
-\section{What we found, and what it means}
+\section{What it means}
 \begin{enumerate}
-\item \textbf{Survey answers work as a screener.} ROC-AUC 0.845: given one diabetic and one non-diabetic, the model ranks the diabetic higher 84.5\% of the time. At a 0.5 cutoff it catches about 4 in 5 diabetics while flagging about a third of adults.
-\item \textbf{The questions set the ceiling, not the algorithm.} Best vs.\ worst model differ by only 0.012 ROC-AUC; dropping just the two medication questions costs the same 0.012; four questions (age, BMI, general health, high blood pressure) already reach 0.816. Doing better needs new information, not a fancier model.
-\item \textbf{That is why combining did not help.} The five models see the same answers, agree on 87.6\% of people and share the same blind spots, so stacking and voting tie or trail Gradient Boosting.
-\item \textbf{The weaker models are not failures.} Five different methods all reach 0.83--0.85, so the pattern is real, and Logistic Regression being this close shows risk mostly adds up. Choose by purpose: best score (Gradient Boosting) or an explainable, 7$\times$ faster screener (Logistic Regression).
-\item \textbf{Diabetes is rising for real:} 9.4\% to 10.0\% (NHIS 2019--2024) and 11.4\% to 12.05\% (BRFSS 2021--2023), within every age band. A 2015 model still ranks 2021 people well (0.822 vs.\ 0.824) but under-counts them, so models need re-calibration.
-\item \textbf{Limits:} only 34\% of diabetics aged 18--34 are caught, and the cutoff is a policy choice between missed cases and false alarms.
+\item \textbf{The questions set the limit, not the algorithm.} Switching from the simplest model to the best one gains only 0.012. Dropping just two questions (blood-pressure and cholesterol medicine) loses the same 0.012, and four questions alone already reach 0.816 (chart). Every model hits the same ceiling because they all see the same answers, and information that isn't in those answers (blood sugar, family history) can't be made up by any algorithm. \textbf{To predict better, ask better questions; don't build a fancier model.}
+\item \textbf{That is why combining failed.} The five models learn the same pattern and make the same mistakes (they give the same answer for 87.6\% of people), so there is nothing for a combined model to fix. Combining only helps when models get \emph{different} things wrong.
+\item \textbf{The weaker models aren't failures; they confirm the result.} Five very different methods all landing at 0.83--0.85 shows the pattern is real. The simple Logistic Regression being this close means diabetes risk mostly \emph{adds up} (each risk factor adds a bit). So the choice depends on the job: Gradient Boosting for the best score, Logistic Regression for a screener a clinic can explain (7$\times$ faster, each answer just adds points).
+\item \textbf{The rise in diabetes is real, and models need upkeep.} Rates went up inside every age group, so it isn't just an older population. Older models still rank people correctly but under-count them, so a real screener has to be re-calibrated every few years.
 \end{enumerate}
 
-\section{Deliverables}
-Jupyter notebook (all analysis, reproducible), Streamlit dashboard (model, cutoff, survey and year controls; Years tab; prediction form), IEEE-format report, slides and demo video.
+\section{Limits}
+Answers are self-reported and only count \emph{diagnosed} diabetes. The model catches only 34\% of diabetics aged 18--34, who rarely have the usual risk signals. Where to set the cutoff is a policy choice: a cutoff of 0.3 catches 93\% of diabetics but more false alarms, while 0.7 catches 58\% with fewer.
 \end{document}

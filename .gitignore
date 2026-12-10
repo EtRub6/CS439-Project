@@ -36,6 +36,7 @@ report/*.aux
 report/*.log
 report/*.out
 
-# Demo video (too big for GitHub; submitted separately)
+# Raw screen recordings are too big for GitHub; only the compressed demo is kept
 video/*.mp4
 video/*.mov
+!video/CS439_Group70_Demo.mp4

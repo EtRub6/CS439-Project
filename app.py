@@ -202,7 +202,7 @@ with tab3:
     rows = {m: score(y_test.loc[test_idx], defaults[m]["prob"].loc[test_idx], cutoff) for m in MODELS}
     rows[VOTING] = score(y_test.loc[test_idx], voting_prob.loc[test_idx], cutoff)
     table = pd.DataFrame(rows).T.drop(columns="Flagged")
-    st.dataframe(table.style.format("{:.3f}").highlight_max(subset=["ROC-AUC"], color="#d8ecd8"), width="stretch")
+    st.dataframe(table.style.format("{:.3f}").highlight_max(subset=["ROC-AUC"], props="background-color: #2e7d32; color: white; font-weight: bold"), width="stretch")
     long = table[["Precision", "Recall", "F1", "ROC-AUC"]].reset_index(names="Model").melt(id_vars="Model", var_name="Metric", value_name="Score")
     st.plotly_chart(px.bar(long, x="Metric", y="Score", color="Model", barmode="group"), width="stretch")
     if os.path.exists("results/all_models.csv"):

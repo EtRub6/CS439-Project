@@ -35,3 +35,7 @@ data/raw/
 report/*.aux
 report/*.log
 report/*.out
+
+# Demo video (too big for GitHub; submitted separately)
+video/*.mp4
+video/*.mov

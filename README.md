@@ -35,7 +35,6 @@ Sources: [CDC BRFSS annual survey data](https://www.cdc.gov/brfss/annual_data/an
 | `slides/` | Stage 1, Stage 2 and final presentations |
 | `results/` | Result tables written by the notebook (the dashboard reads some of them) |
 | `figures/` | Charts (`final_*.png` are from the final notebook) |
-| `docs/` | Stage 2 cheat sheets and the demo video script |
 | `video/` | Demo video (`CS439_Group70_Demo.mp4`, 3:57) |
 | `CS439_Stage2_Group70.ipynb` | Stage 2 notebook (BRFSS 2015 only), kept for reference |
 | `notebook_src.py` | Plain-Python source of the final notebook |

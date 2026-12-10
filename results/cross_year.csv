@@ -1,0 +1,5 @@
+test,trained on,train people,ROC-AUC,Recall,Precision,predicted rate %,actual rate %
+2015 -> 2021,older year,229474,0.8216,0.7617,0.3186,13.82,14.2
+2015 -> 2021,same year,189102,0.8242,0.7928,0.307,14.13,14.2
+2021 -> 2023,older year,236378,0.8207,0.8044,0.3046,14.65,14.62
+2021 -> 2023,same year,209271,0.8207,0.8005,0.3088,14.6,14.62

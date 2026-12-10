@@ -1,0 +1,9 @@
+,ROC-AUC,Recall,Precision,F1,Accuracy
+Logistic Regression,0.8334,0.772,0.3088,0.4411,0.7445
+Decision Tree,0.8345,0.7988,0.3001,0.4363,0.7304
+Random Forest,0.8404,0.8038,0.3034,0.4405,0.7334
+AdaBoost,0.8369,0.7818,0.3107,0.4447,0.745
+Gradient Boosting,0.845,0.8145,0.3046,0.4434,0.7329
+Soft voting,0.842,0.7993,0.3067,0.4433,0.7378
+Stacking (Logistic Regression),0.8444,0.806,0.3081,0.4458,0.7383
+Stacking (Naive Bayes),0.8417,0.8129,0.3005,0.4388,0.7284

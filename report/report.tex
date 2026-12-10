@@ -1,0 +1,218 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+% IEEE conference layout: Times 10pt, two columns, 0.75in top / 1in bottom / 0.625in side margins, roman-numbered small-caps sections.
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{courier}
+\usepackage[top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}
+\usepackage{graphicx,booktabs,multirow,balance,float}
+\usepackage[font=footnotesize,labelsep=period]{caption}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\renewcommand\thesection{\Roman{section}}
+\renewcommand\thesubsection{\Alph{subsection}}
+\titleformat{\section}{\centering\normalsize\scshape}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\renewcommand\tablename{TABLE}
+\renewcommand\thetable{\Roman{table}}
+\captionsetup[table]{labelsep=newline,justification=centering,font={footnotesize,sc}}
+\setlength{\parskip}{0pt}
+\pagestyle{plain}
+\graphicspath{{../figures/}}
+
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\fontsize{22}{26}\selectfont Predicting Diagnosed Diabetes in One Million U.S. Adults:\\ Do Ensembles of Ensembles Help?\par}
+\vspace{10pt}
+\begin{tabular}{c@{\hspace{60pt}}c}
+Ethan Rubinstein & Laksh Trivedi\\
+\textit{Department of Computer Science} & \textit{Department of Computer Science}\\
+\textit{Rutgers University} & \textit{Rutgers University}\\
+New Brunswick, NJ, USA & New Brunswick, NJ, USA\\
+\end{tabular}
+\vspace{14pt}
+\end{center}}]
+
+\noindent\textbf{\textit{Abstract}---We predict whether a U.S. adult has been told by a doctor that they have diabetes, using 17 questions from two CDC health surveys: BRFSS 2021 and 2023 and NHIS 2019--2024, a pooled sample of 1,035,367 adults. We compare five classifiers (logistic regression, decision tree, random forest, AdaBoost and gradient boosting) and three ways of combining them: soft voting, and stacking with a logistic-regression or a Naive Bayes meta-learner trained on out-of-fold predictions. Gradient boosting is the best single model (test ROC-AUC 0.845, recall 81.5\%). None of the combinations beats it: stacking ties (0.844) and voting and Naive Bayes stacking are slightly worse (0.842). The reason is that the five models are highly redundant: their risk scores correlate at 0.94--0.98 and they give the same answer for 87.6\% of people. Using the survey weights, diagnosed diabetes rose from 9.4\% to 10.0\% of adults between 2019 and 2024 (NHIS) and from 11.4\% to 12.05\% between 2021 and 2023 (BRFSS), and it rose within every age band. A model trained on 2015 data still ranks 2021 respondents almost as well as a model trained on 2021 (ROC-AUC 0.822 vs.\ 0.824), but it under-predicts the 2021 rate.}
+
+\vspace{4pt}
+\noindent\textbf{\textit{Index Terms}---diabetes, ensemble learning, stacking, gradient boosting, BRFSS, NHIS, survey data}
+
+\section{Introduction}
+About one in nine U.S. adults has diagnosed diabetes, and many more are undiagnosed. Cheap screening questions that flag people for a blood test could help. National health surveys ask exactly such questions of hundreds of thousands of people each year, which makes them a natural test bed for machine-learning risk models.
+
+In Stage 2 of this project we trained five classifiers on the Kaggle ``Diabetes Health Indicators'' file (BRFSS 2015, 229,474 people after removing duplicates) and found gradient boosting best (cross-validated ROC-AUC 0.816). The feedback raised three questions that this final report answers:
+\begin{enumerate}
+\item Do results hold, and improve, with \textbf{at least one million people}?
+\item If gradient boosting is the best, should the other four models be thrown away, or can \textbf{combining} them (stacking, Naive Bayes on the predicted risks) do better?
+\item What do the \textbf{yearly} data show: did some years have more diabetics, and does a model from one year work in another?
+\end{enumerate}
+
+\section{Related Work}
+Random forests \cite{breiman}, AdaBoost \cite{adaboost} and gradient boosting \cite{friedman} are the standard tree ensembles; we use scikit-learn \cite{sklearn}, whose histogram gradient boosting follows LightGBM \cite{lightgbm}. Stacked generalization \cite{wolpert} trains a second-level model on the first-level models' out-of-sample predictions. Xie et al.\ \cite{xie} compared several classifiers for type 2 diabetes on BRFSS 2014, and the Kaggle file we used in Stage 2 \cite{kaggle} is a cleaned subset of BRFSS 2015. Our data come from HCDD \cite{hcdd}, which recodes BRFSS \cite{brfss} and NHIS \cite{nhis} into one schema and validates the result against published CDC and NCHS estimates.
+
+\section{Data}
+\subsection{Sources and pooling}
+BRFSS is the CDC's yearly telephone survey; NHIS is the National Center for Health Statistics' yearly in-person and telephone survey. HCDD v0.2.1 \cite{hcdd} provides both with the same column names and codes. Its BRFSS 2021 rebuild reproduces the published 2021 Kaggle-style file exactly (236,378 rows), and its NHIS diabetes rates match the published NCHS values to within 0.05 percentage points; we confirmed both on our copy (Table~\ref{tab:years} matches NCHS's 9.3, 9.3, 9.6, 9.6, 9.8 and 10.0\%).
+
+The label is \emph{diabetes\_self}: ever told by a doctor that you have diabetes (gestational-only and prediabetes count as no). We kept the 17 questions asked in both surveys: age group, sex, race/ethnicity, education, ever smoked 100 cigarettes, general health (1--5), insurance, usual place of care, BMI, blood-pressure medicine, cholesterol medicine, heart disease, stroke, told high blood pressure, told high cholesterol, told depression, and any leisure-time exercise. After dropping people with no label or age, \textbf{1,035,367 adults} remain (853,127 BRFSS, 182,240 NHIS); 13.1\% are diabetic (unweighted).
+
+\subsection{Cleaning}
+HCDD already turns ``refused'' and ``don't know'' into missing values. Some items are asked only in some years (for example, NHIS asks about exercise in even years only), so HighChol, CholMeds, PhysActivity and BMI are 9--11\% missing. Each model fills a missing value with the most common answer and adds a 0/1 ``was missing'' column. Unlike Stage 2 we do not drop duplicate rows: every HCDD row has a unique respondent id, and with 17 mostly binary questions, different people often give identical answers. BMI values more than three standard deviations above the mean (above 47.6; 11,260 people, 32\% of them diabetic) are real and were kept.
+
+\subsection{Exploration}
+Exercise ($-0.14$) and education ($-0.09$) are the only clearly negative correlations with diabetes; the strongest positive ones are cholesterol medicine (0.31), blood-pressure medicine (0.29), high blood pressure (0.27) and poor general health (0.27). On a 50,000-person sample, PCA keeps 30\% of the variance in two dimensions, and k-means with $k=2$, which never sees the label, splits people into a group that is 27\% diabetic and one that is 5\% diabetic.
+
+\section{Methods}
+\subsection{Models and evaluation}
+We use a stratified 80/20 split (828,293 training and 207,074 test people, seed 42). The five models and their settings are those of Stage 2: logistic regression (standardized inputs), a depth-8 decision tree, a 100-tree random forest (depth 12, 25\% bootstrap samples), AdaBoost with 200 depth-1 stumps, and histogram gradient boosting (300 iterations, learning rate 0.08). All are trained with balanced class weights (per-person weights for AdaBoost), so a 0.5 cutoff targets recall on the 13\% minority class. A model that always answers ``no'' is 86.9\% accurate, so we report ROC-AUC, recall and precision rather than accuracy.
+
+\subsection{Combining models}
+We run 5-fold stratified cross-validation on the training set. This gives each model a cross-validated ROC-AUC and an \emph{out-of-fold} risk score for every training person, produced by a model that never saw that person. We compare three combiners on the test set:
+\begin{itemize}
+\item \textbf{Soft voting}: the mean of the five risk scores.
+\item \textbf{Stacking (LR)}: logistic regression trained on the five out-of-fold scores \cite{wolpert}.
+\item \textbf{Stacking (NB)}: Gaussian Naive Bayes on the same five scores, with equal class priors.
+\end{itemize}
+
+\subsection{Year analysis}
+National rates use the survey weights, so each estimate refers to all U.S. adults rather than to the respondents. To test whether a model carries over between years, we need the same questions in both years, so we use the 21-question Kaggle coding, which HCDD rebuilds for BRFSS 2021 and 2023 (with income folded to the 2015 8-level scale). We hold out 20\% of the newer year and compare gradient boosting trained on the older year with gradient boosting trained on the other 80\% of the newer year.
+
+\section{Results}
+\subsection{Single models}
+Table~\ref{tab:models} lists the test results. Gradient boosting is best (ROC-AUC 0.845, recall 81.5\%) and logistic regression is last (0.833). Cross-validated ROC-AUCs agree to within 0.001 and vary by less than 0.001 across folds. Compared with Stage 2, the best ROC-AUC rose from 0.819 to 0.845. Part of the gain comes from questions the 2015 file lacked (medication and depression), not only from having 4.5 times as many people.
+
+\begin{table}[t]
+\caption{Test-set results (207,074 people, cutoff 0.5)}
+\label{tab:models}
+\centering\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & ROC-AUC & Recall & Precision & Train s\\
+\midrule
+Logistic Regression & 0.833 & 77.2\% & 30.9\% & 2\\
+Decision Tree & 0.835 & 79.9\% & 30.0\% & 4\\
+Random Forest & 0.840 & 80.4\% & 30.3\% & 14\\
+AdaBoost & 0.837 & 78.2\% & 31.1\% & 93\\
+\textbf{Gradient Boosting} & \textbf{0.845} & \textbf{81.5\%} & 30.5\% & 17\\
+\midrule
+Soft voting & 0.842 & 79.9\% & 30.7\% & --\\
+Stacking (LR) & 0.844 & 80.6\% & 30.8\% & --\\
+Stacking (Naive Bayes) & 0.842 & 81.3\% & 30.1\% & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Combining models does not help here}
+No combiner beats gradient boosting (Table~\ref{tab:models}, Fig.~\ref{fig:combo}). Stacking with logistic regression gives almost all of its weight to AdaBoost (4.9) and gradient boosting (4.2), and slightly negative weights to logistic regression and the decision tree. Removing any one model from the stack changes its ROC-AUC by at most 0.0005, except gradient boosting (0.844 to 0.841).
+
+The reason is redundancy. Stacking helps when models make \emph{different} mistakes, but the five models' risk scores correlate at 0.94--0.98, and at a 0.5 cutoff all five give the same answer for 87.6\% of test people, so there is little for a second-level model to correct. Naive Bayes is the weakest combiner because it assumes its inputs are independent given the class, and here they are nearly copies of each other. So do we throw the other four models away? For accuracy alone, yes. In practice, though, logistic regression trains about 7 times faster (2 s vs.\ 17 s on 828,293 people), its coefficients can be explained to a clinician, and it is only 0.012 ROC-AUC behind.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{final_combining.png}
+\caption{Left: correlation between the five models' test risk scores. Right: test ROC-AUC of every model and combiner (orange = combined).}
+\label{fig:combo}
+\end{figure*}
+
+\subsection{Diabetes by year}
+Table~\ref{tab:years} and Fig.~\ref{fig:years} show the weighted rates. Both surveys rise: NHIS from 9.4\% (2019) to 10.0\% (2024), and BRFSS from 11.4\% (2021) to 12.05\% (2023), about 2.6 million more diagnosed adults. 2023 and 2024 are the highest years in each survey. The rise appears within every age band (for example, BRFSS ages 55--64: 20.2\% to 21.2\%; NHIS ages 55--64: 17.3\% to 18.1\%), so it is not explained by an older population alone. The two surveys also disagree by about 1.8 points in the same year (2021: 11.4\% vs.\ 9.6\%), which reflects differences in interview mode and sampling.
+
+\begin{table}[t]
+\caption{Weighted diagnosed-diabetes rate by survey year}
+\label{tab:years}
+\centering\footnotesize
+\begin{tabular}{@{}llrcc@{}}
+\toprule
+Survey & Year & People & Weighted \% & Adults (M)\\
+\midrule
+NHIS & 2019 & 31,871 & 9.37 & 23.4\\
+NHIS & 2020 & 31,467 & 9.31 & 23.4\\
+NHIS & 2021 & 29,367 & 9.61 & 24.3\\
+NHIS & 2022 & 27,558 & 9.57 & 24.4\\
+NHIS & 2023 & 29,427 & 9.81 & 25.3\\
+NHIS & 2024 & 32,550 & 9.97 & 25.8\\
+BRFSS & 2021 & 428,371 & 11.39 & 27.4\\
+BRFSS & 2023 & 424,756 & 12.05 & 30.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{final_years.png}
+\caption{Diagnosed diabetes among U.S. adults by survey year (weighted).}
+\label{fig:years}
+\end{figure}
+
+\subsection{Does a model from an older year still work?}
+Gradient boosting trained on 2015 scores ROC-AUC 0.822 on held-out 2021 respondents, against 0.824 for a model trained on 2021 itself (Table~\ref{tab:cross}). From 2021 to 2023 there is no loss at all (0.821 in both cases). The ranking of risk is therefore stable over time. The level is not: trained without class weights, the 2015 model predicts a 13.8\% rate for a 2021 group whose real rate is 14.2\%, because diabetes became more common. A deployed model would need periodic recalibration.
+
+\begin{table}[t]
+\caption{Training on an older year vs.\ the same year (gradient boosting, 21 Kaggle-coded questions)}
+\label{tab:cross}
+\centering\footnotesize
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Test & Trained on & ROC-AUC & Recall & Pred.\ \% & Real \%\\
+\midrule
+\multirow{2}{*}{2021} & 2015 & 0.822 & 76.2\% & 13.8 & 14.2\\
+ & 2021 & 0.824 & 79.3\% & 14.1 & 14.2\\
+\midrule
+\multirow{2}{*}{2023} & 2021 & 0.821 & 80.4\% & 14.7 & 14.6\\
+ & 2023 & 0.821 & 80.1\% & 14.6 & 14.6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cutoff, important features and subgroups}
+At the 0.5 cutoff the model catches 81.5\% of diabetics, but only 30.5\% of the people it flags are diabetic (Fig.~\ref{fig:cut}). Lowering the cutoff to 0.3 raises recall to 92.7\% at 23.9\% precision; raising it to 0.7 gives 58.0\% recall at 40.6\% precision. Permutation importance ranks cholesterol medicine, general health, age and BMI highest. High blood pressure ranks low only because blood-pressure medicine carries the same information.
+
+Performance is similar across survey, sex and race (ROC-AUC 0.837--0.874), but it differs by age. Recall is just 33.8\% for adults aged 18--34, who rarely show the age, blood-pressure and cholesterol signals the model relies on (the survey does not separate type 1 from type 2 diabetes). ROC-AUC is lowest for adults 65 and over (0.755), where most people already have several risk factors.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{final_cutoff.png}
+\caption{Gradient boosting recall and precision as the cutoff moves (dashed: 0.5).}
+\label{fig:cut}
+\end{figure}
+
+\section{Takeaways}
+\begin{enumerate}
+\item More data and better questions helped: ROC-AUC went from 0.819 to 0.845.
+\item Combining five similar models does not beat the best one; ensembles of ensembles pay off only when the members disagree.
+\item The weaker models are still useful for speed and explanation: logistic regression trains 7 times faster and only 0.012 ROC-AUC behind.
+\item Diagnosed diabetes is rising (9.4\% to 10.0\% from 2019 to 2024) within every age band.
+\item Which survey you use changes the national rate by almost 2 points.
+\item Risk patterns are stable across years, but predicted rates drift, so models need recalibration.
+\item The model misses young diabetics (34\% recall at ages 18--34).
+\item The cutoff is a policy choice: each step trades caught cases for false alarms.
+\end{enumerate}
+
+\section{Limitations}
+All answers are self-reported, and the label means \emph{diagnosed} diabetes; undiagnosed cases count as ``no''. Some features (medication, high blood pressure) are consequences of the same doctor visits that produce a diagnosis, so they help prediction but are not causes. The models are trained without survey weights, so their scores rank risk among respondents rather than estimating national probabilities. BRFSS contributes 82\% of the rows and dominates training. We did not tune hyperparameters on the pooled data; the Stage 2 settings were reused.
+
+\section{Conclusion}
+On over one million adults, gradient boosting predicts diagnosed diabetes with ROC-AUC 0.845. Stacking and voting do not improve on it, because the five models make nearly the same predictions. The yearly data show diabetes rising across all age groups, and risk models built on older surveys rank people well but under-predict current rates. All code, the data-preparation script, a reproducible notebook and an interactive Streamlit dashboard are available at \url{https://github.com/EtRub6/CS439-Project}.
+
+\section*{Contributions}
+E.~Rubinstein led the project, built the data pipeline, models, combining experiments and dashboard, and wrote the report. L.~Trivedi worked on the data statistics and exploration and on the presentations.
+
+\balance
+\footnotesize
+\begin{thebibliography}{10}
+\bibitem{brfss} Centers for Disease Control and Prevention, ``Behavioral Risk Factor Surveillance System: Annual survey data,'' \url{https://www.cdc.gov/brfss/annual_data/annual_data.htm}, accessed Dec.\ 2026.
+\bibitem{nhis} National Center for Health Statistics, ``National Health Interview Survey, 2019--2024,'' CDC, Hyattsville, MD.
+\bibitem{hcdd} ``HCDD: Harmonized Chronic Disease Data, v0.2.1,'' Zenodo, record 24367890, Nov.\ 2026, CC BY 4.0. \url{https://zenodo.org/records/24367890}
+\bibitem{kaggle} A. Teboul, ``Diabetes Health Indicators Dataset,'' Kaggle, 2021.
+\bibitem{xie} Z. Xie, O. Nikolayeva, J. Luo, and D. Li, ``Building risk prediction models for type 2 diabetes using machine learning techniques,'' \textit{Preventing Chronic Disease}, vol.~16, E130, 2019.
+\bibitem{wolpert} D. H. Wolpert, ``Stacked generalization,'' \textit{Neural Networks}, vol.~5, no.~2, pp.~241--259, 1992.
+\bibitem{breiman} L. Breiman, ``Random forests,'' \textit{Machine Learning}, vol.~45, no.~1, pp.~5--32, 2001.
+\bibitem{adaboost} Y. Freund and R. E. Schapire, ``A decision-theoretic generalization of on-line learning and an application to boosting,'' \textit{J. Computer and System Sciences}, vol.~55, no.~1, pp.~119--139, 1997.
+\bibitem{friedman} J. H. Friedman, ``Greedy function approximation: A gradient boosting machine,'' \textit{Annals of Statistics}, vol.~29, no.~5, pp.~1189--1232, 2001.
+\bibitem{lightgbm} G. Ke \textit{et al.}, ``LightGBM: A highly efficient gradient boosting decision tree,'' in \textit{Proc. NeurIPS}, 2017, pp.~3146--3154.
+\bibitem{sklearn} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{J. Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+\end{thebibliography}
+\end{document}

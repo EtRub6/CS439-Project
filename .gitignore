@@ -27,3 +27,11 @@ diabetes_binary_5050split_health_indicators_BRFSS2015.csv
 
 # Trained models saved by app.py (rebuilt automatically on first run)
 saved_models/
+
+# Raw HCDD downloads (too big for GitHub; prepare_data.py reads them)
+data/raw/
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out

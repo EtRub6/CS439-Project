@@ -31,7 +31,7 @@ Sources: [CDC BRFSS annual survey data](https://www.cdc.gov/brfss/annual_data/an
 |---|---|
 | `CS439_Final_Group70.ipynb` | **Final analysis**: data, statistics, PCA/k-means, diabetes by year, 5 models, 5-fold CV, combining models, cutoff, older-year test, feature importance, subgroups, takeaways |
 | `app.py` | Streamlit dashboard: model / trees / depth / **cutoff** / **survey & year** controls; tabs Data Overview, **Years**, Model Comparison (incl. soft voting and stacking), Model Details, Try a Prediction |
-| `report/` | Final report (IEEE conference format, `report.pdf`), one-page summary (`summary.pdf`) and their LaTeX sources |
+| `report/` | Final report (IEEE conference format, `report.pdf`), one-page summary (`summary.pdf` / `summary.docx`, in the course sample format) and the report LaTeX source |
 | `slides/` | Stage 1, Stage 2 and final presentations |
 | `results/` | Result tables written by the notebook (the dashboard reads some of them) |
 | `figures/` | Charts (`final_*.png` are from the final notebook) |

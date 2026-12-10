@@ -117,7 +117,7 @@ if depth is not None:
     depth = st.sidebar.slider("Max tree depth", 1, 20, depth)
 if model_name in MODELS and n_trees is None and depth is None:
     st.sidebar.caption("This model has no tree settings.")
-cutoff = st.sidebar.slider("Cutoff: call someone diabetic when risk score is at least", 0.05, 0.95, 0.50, step=0.05,
+cutoff = st.sidebar.slider("Cutoff: call someone diabetic when risk score is at least", 0.05, 0.90, 0.50, step=0.05,
                            help="Lower cutoff = catch more diabetics (recall up) but more false alarms (precision down).")
 st.sidebar.divider()
 st.sidebar.subheader("Filter people")
@@ -229,7 +229,7 @@ with tab4:
         st.plotly_chart(px.imshow(cm, text_auto=",", x=["Pred: no", "Pred: diabetes"], y=["Actual: no", "Actual: diabetes"],
                                   color_continuous_scale="Blues", title="Confusion matrix (test set)"), width="stretch")
     with right:
-        cuts = np.round(np.arange(0.05, 0.96, 0.05), 2)
+        cuts = np.round(np.arange(0.05, 0.91, 0.05), 2)  # above 0.90 almost nobody is flagged, so precision is undefined
         yt, pt = y_test.loc[test_idx], prob.loc[test_idx]
         curve = pd.DataFrame([{"Cutoff": c, "Recall": recall_score(yt, pt >= c, zero_division=0),
                                "Precision": precision_score(yt, pt >= c, zero_division=0)} for c in cuts])

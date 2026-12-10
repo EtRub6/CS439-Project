@@ -49,16 +49,14 @@ Logistic Regression & 0.833 & 77.2\%\\
 \includegraphics[width=\linewidth]{final_years.png}
 \end{minipage}
 
-\section{Takeaways}
+\section{What we found, and what it means}
 \begin{enumerate}
-\item \textbf{More data helped:} ROC-AUC rose from 0.819 (Stage 2) to 0.845, partly thanks to new questions such as medication use.
-\item \textbf{Combining did not beat Gradient Boosting.} The five models give the same answer for 87.6\% of people and their risk scores correlate at 0.94--0.98, so a combiner has little to fix. Naive Bayes is the weakest combiner because it assumes independent inputs.
-\item \textbf{Keep the simple model anyway:} Logistic Regression trains 7$\times$ faster, is explainable, and is only 0.012 ROC-AUC behind.
-\item \textbf{Diabetes is rising:} 9.4\% to 10.0\% of adults from 2019 to 2024 (NHIS) and 11.4\% to 12.05\% from 2021 to 2023 (BRFSS), within every age band.
-\item \textbf{The survey matters:} for the same year (2021), BRFSS gives 11.4\% and NHIS 9.6\%.
-\item \textbf{Patterns are stable, levels drift:} a 2015 model ranks 2021 people almost as well as a 2021 model (ROC-AUC 0.822 vs 0.824) but under-predicts the rate (13.8\% vs 14.2\%).
-\item \textbf{It misses young diabetics:} only 34\% recall at ages 18--34.
-\item \textbf{The cutoff is a policy choice:} 0.3 catches 93\% of diabetics at 24\% precision; 0.7 catches 58\% at 41\%.
+\item \textbf{Survey answers work as a screener.} ROC-AUC 0.845: given one diabetic and one non-diabetic, the model ranks the diabetic higher 84.5\% of the time. At a 0.5 cutoff it catches about 4 in 5 diabetics while flagging about a third of adults.
+\item \textbf{The questions set the ceiling, not the algorithm.} Best vs.\ worst model differ by only 0.012 ROC-AUC; dropping just the two medication questions costs the same 0.012; four questions (age, BMI, general health, high blood pressure) already reach 0.816. Doing better needs new information, not a fancier model.
+\item \textbf{That is why combining did not help.} The five models see the same answers, agree on 87.6\% of people and share the same blind spots, so stacking and voting tie or trail Gradient Boosting.
+\item \textbf{The weaker models are not failures.} Five different methods all reach 0.83--0.85, so the pattern is real, and Logistic Regression being this close shows risk mostly adds up. Choose by purpose: best score (Gradient Boosting) or an explainable, 7$\times$ faster screener (Logistic Regression).
+\item \textbf{Diabetes is rising for real:} 9.4\% to 10.0\% (NHIS 2019--2024) and 11.4\% to 12.05\% (BRFSS 2021--2023), within every age band. A 2015 model still ranks 2021 people well (0.822 vs.\ 0.824) but under-counts them, so models need re-calibration.
+\item \textbf{Limits:} only 34\% of diabetics aged 18--34 are caught, and the cutoff is a policy choice between missed cases and false alarms.
 \end{enumerate}
 
 \section{Deliverables}

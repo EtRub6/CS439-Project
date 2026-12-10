@@ -313,12 +313,33 @@ for gname, g in groups.items():
 fair = pd.DataFrame(rows); print(fair.to_string(index=False)); fair.to_csv("results/by_group.csv", index=False)
 
 # %% [markdown]
-# ## 12. Takeaways
-# 1. **More data plus better questions helped.** Test ROC-AUC went from 0.819 (Stage 2, 229K people) to 0.845 (1.04M people). Part of that gain comes from new questions (blood-pressure and cholesterol medicine, depression), not only from more rows.
-# 2. **Combining did not beat Gradient Boosting.** Stacking with Logistic Regression ties it, voting and Naive Bayes stacking are slightly lower. The five models agree on almost 9 in 10 people and their scores are about 96% correlated, so there is little for a combiner to fix. Naive Bayes is the weakest combiner because it assumes its inputs are independent, and these five are nearly copies of each other.
-# 3. **We still don't throw the other four out.** Logistic Regression trains in a few seconds, is easy to explain, and is only about 0.01 ROC-AUC behind. When a combined model is used, Gradient Boosting and AdaBoost carry almost all the weight.
-# 4. **Diabetes is rising, and not only because people are older.** NHIS: 9.4% of adults in 2019 to 10.0% in 2024; BRFSS: 11.4% in 2021 to 12.05% in 2023, about 2.6 million more diabetic adults. The rate rose within every age band in both surveys.
-# 5. **The survey matters.** In the same year (2021) BRFSS says 11.4% and NHIS 9.6%. Phone vs in-person interviews and question wording move the number.
-# 6. **Risk patterns are stable over time.** A model trained on 2015 still scores almost the same ROC-AUC on 2021 as a model trained on 2021, but it slightly under-predicts the rate, so a real model should be retrained every few years.
-# 7. **It misses young diabetics.** Recall is about 80% overall but only about 34% for adults 18 to 34, who rarely have the age, blood-pressure and cholesterol signals the model leans on (many of them likely have type 1 diabetes, which the survey does not separate).
-# 8. **No single cutoff is right.** At 0.5 we catch about 4 in 5 diabetics but only about 3 in 10 flagged people are diabetic. A screening program would choose the cutoff based on what a missed case costs vs an extra test.
+# ## 12. Questions vs algorithms: what limits the score?
+# All five models land between 0.833 and 0.845. Is that because the algorithms are similar, or because the **answers people give** only contain so much information? Test: keep the model fixed and change the questions instead.
+
+# %%
+def auc_with(cols):
+    out = {}
+    for n in ["Logistic Regression", "Gradient Boosting"]:
+        m = fit(n, X_train[cols], y_train)
+        out[n] = round(roc_auc_score(y_test, m.predict_proba(X_test[cols])[:, 1]), 4)
+    return out
+q = {"All 17 questions": FEATURES,
+     "Without the 2 medicine questions": [c for c in FEATURES if c not in ("BPMeds", "CholMeds")],
+     "Only age, BMI, general health, high BP": ["Age", "BMI", "GenHlth", "HighBP"],
+     "Only age and BMI": ["Age", "BMI"]}
+qa = pd.DataFrame({k: {"questions": len(v), **auc_with(v)} for k, v in q.items()}).T
+print(qa.to_string()); qa.to_csv("results/questions_vs_models.csv")
+print(f"\nGap between best and worst algorithm (all 17 questions): {single['ROC-AUC'].max() - single['ROC-AUC'].min():.3f}")
+print(f"Gradient Boosting loss from dropping the 2 medicine questions: {qa.iloc[0]['Gradient Boosting'] - qa.iloc[1]['Gradient Boosting']:.3f}")
+
+# %% [markdown]
+# ## 13. What this tells us
+# **The point.** Doctors can't blood-test everyone. A few survey questions could decide who should get tested. We asked how well survey answers can do that, and whether fancier or combined models help.
+#
+# 1. **Survey answers work as a screener.** ROC-AUC 0.845 means: pick one diabetic and one non-diabetic at random, and the model gives the diabetic the higher risk score 84.5% of the time. At the 0.5 cutoff it flags about a third of people and catches about 4 in 5 diabetics.
+# 2. **The questions set the ceiling, not the algorithm.** The best and worst algorithm differ by only 0.012 ROC-AUC. Removing just the two medicine questions costs Gradient Boosting the same 0.012, and four questions alone (age, BMI, general health, high blood pressure) still reach 0.816, as good as our Stage 2 best with 21 questions. To do better you need new information (blood sugar, family history, waist size), not a fancier model.
+# 3. **That is also why combining failed.** All five models see the same 17 answers, so they learn the same pattern and make the same mistakes (same answer for 87.6% of people). Ensembles help when their members see or learn different things.
+# 4. **The weaker models are not failures.** Five very different methods reaching 0.833 to 0.845 shows the pattern is real, not a quirk of one method. Logistic Regression nearly matching means risk mostly *adds up* (each risk factor adds a bit); boosting's small extra comes from combinations (for example, BMI mattering more at some ages). Pick by purpose: Gradient Boosting for the best score, Logistic Regression for a screener a clinic must explain (7x faster, each answer adds points), a Decision Tree for a printable flowchart.
+# 5. **Diabetes is rising for real.** 9.4% to 10.0% of adults (NHIS 2019 to 2024), 11.4% to 12.05% (BRFSS 2021 to 2023), and higher within every age band, so it is not just an older population. Which survey you use moves the number by about 2 points, so only compare like with like.
+# 6. **Models age.** A 2015 model still ranks 2021 people correctly but under-predicts how many are diabetic, so a real screener needs re-calibrating every few years.
+# 7. **Know who it misses.** Only 34% of diabetics aged 18 to 34 are caught; they rarely have the age, blood-pressure and cholesterol signals the model relies on.

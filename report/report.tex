@@ -35,13 +35,13 @@ New Brunswick, NJ, USA & New Brunswick, NJ, USA\\
 \vspace{14pt}
 \end{center}}]
 
-\noindent\textbf{\textit{Abstract}---We predict whether a U.S. adult has been told by a doctor that they have diabetes, using 17 questions from two CDC health surveys: BRFSS 2021 and 2023 and NHIS 2019--2024, a pooled sample of 1,035,367 adults. We compare five classifiers (logistic regression, decision tree, random forest, AdaBoost and gradient boosting) and three ways of combining them: soft voting, and stacking with a logistic-regression or a Naive Bayes meta-learner trained on out-of-fold predictions. Gradient boosting is the best single model (test ROC-AUC 0.845, recall 81.5\%). None of the combinations beats it: stacking ties (0.844) and voting and Naive Bayes stacking are slightly worse (0.842). The reason is that the five models are highly redundant: their risk scores correlate at 0.94--0.98 and they give the same answer for 87.6\% of people. Using the survey weights, diagnosed diabetes rose from 9.4\% to 10.0\% of adults between 2019 and 2024 (NHIS) and from 11.4\% to 12.05\% between 2021 and 2023 (BRFSS), and it rose within every age band. A model trained on 2015 data still ranks 2021 respondents almost as well as a model trained on 2021 (ROC-AUC 0.822 vs.\ 0.824), but it under-predicts the 2021 rate.}
+\noindent\textbf{\textit{Abstract}---We predict whether a U.S. adult has been told by a doctor that they have diabetes, using 17 questions from two CDC health surveys: BRFSS 2021 and 2023 and NHIS 2019--2024, a pooled sample of 1,035,367 adults. We compare five classifiers (logistic regression, decision tree, random forest, AdaBoost and gradient boosting) and three ways of combining them: soft voting, and stacking with a logistic-regression or a Naive Bayes meta-learner trained on out-of-fold predictions. Gradient boosting is the best single model (test ROC-AUC 0.845, recall 81.5\%). None of the combinations beats it: stacking ties (0.844) and voting and Naive Bayes stacking are slightly worse (0.842). The reason is that the five models are highly redundant: their risk scores correlate at 0.94--0.98 and they give the same answer for 87.6\% of people. Using the survey weights, diagnosed diabetes rose from 9.4\% to 10.0\% of adults between 2019 and 2024 (NHIS) and from 11.4\% to 12.05\% between 2021 and 2023 (BRFSS), and it rose within every age band. A model trained on 2015 data still ranks 2021 respondents almost as well as a model trained on 2021 (ROC-AUC 0.822 vs.\ 0.824), but it under-predicts the 2021 rate. The main lesson is that the survey questions, not the algorithm, set the ceiling: dropping two medication questions costs as much ROC-AUC as switching from the best model to the worst, and four questions alone reach 0.816.}
 
 \vspace{4pt}
 \noindent\textbf{\textit{Index Terms}---diabetes, ensemble learning, stacking, gradient boosting, BRFSS, NHIS, survey data}
 
 \section{Introduction}
-About one in nine U.S. adults has diagnosed diabetes, and many more are undiagnosed. Cheap screening questions that flag people for a blood test could help. National health surveys ask exactly such questions of hundreds of thousands of people each year, which makes them a natural test bed for machine-learning risk models.
+About one in nine U.S. adults has diagnosed diabetes, and many more are undiagnosed. Doctors cannot blood-test everyone, so a handful of cheap survey questions that decide \emph{who} should get a blood test could help. National health surveys ask exactly such questions of hundreds of thousands of people each year, which makes them a natural test bed for machine-learning risk models.
 
 In Stage 2 of this project we trained five classifiers on the Kaggle ``Diabetes Health Indicators'' file (BRFSS 2015, 229,474 people after removing duplicates) and found gradient boosting best (cross-validated ROC-AUC 0.816). The feedback raised three questions that this final report answers:
 \begin{enumerate}
@@ -179,23 +179,55 @@ Performance is similar across survey, sex and race (ROC-AUC 0.837--0.874), but i
 \label{fig:cut}
 \end{figure}
 
-\section{Takeaways}
+\subsection{Questions vs.\ algorithms}
+If the five models are so close, is the limit the algorithms or the information in the answers? Table~\ref{tab:qa} keeps the models fixed and changes the questions instead. Changing the algorithm moves ROC-AUC by at most 0.012 (logistic regression to gradient boosting). Dropping only the two medication questions costs gradient boosting the same 0.012. And four questions (age, BMI, general health, high blood pressure) still give 0.816, as good as our Stage 2 model with 21 questions.
+
+\begin{table}[t]
+\caption{Test ROC-AUC when the questions change instead of the model}
+\label{tab:qa}
+\centering\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Questions used & \# & Log.\ Reg. & Grad.\ Boost.\\
+\midrule
+All 17 & 17 & 0.833 & 0.845\\
+Without the 2 medication questions & 15 & 0.822 & 0.833\\
+Age, BMI, general health, high BP & 4 & 0.810 & 0.816\\
+Age and BMI only & 2 & 0.746 & 0.755\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{What This Tells Us}
+\subsection{The point}
+The practical question is whether a short questionnaire can decide who should get a diabetes blood test, and whether more complex models make that decision better. The answer to the first part is yes. A ROC-AUC of 0.845 means that if we pick one diabetic and one non-diabetic person at random, the model gives the diabetic the higher risk score 84.5\% of the time. At a 0.5 cutoff it flags about a third of adults and catches about four in five diabetics.
+
+\subsection{Why all the models score about the same}
+All five models see the same 17 answers. Whatever separates diabetics from non-diabetics but is not in those answers (blood sugar, family history, diet, waist size) cannot be recovered by any algorithm. Table~\ref{tab:qa} shows this directly: removing two questions hurts as much as downgrading from the best model to the worst. The ceiling is set by \emph{what we ask}, not by \emph{how we model it}. To do better, we would need new information, not a cleverer model.
+
+The same reason explains why combining failed. Stacking helps when its members make different mistakes, for example because they see different data or learn very different patterns. Ours learned the same pattern from the same answers, so they agree on 87.6\% of people and their errors overlap; there is nothing left for a combiner to correct.
+
+\subsection{How to read the weaker models}
+The weaker models are not failures; they confirm the result. Five methods built in very different ways (a linear model, a single tree, bagged trees and two kinds of boosting) all land between 0.833 and 0.845, so the pattern is real and not an artifact of one method. Logistic regression coming within 0.012 of the best tells us that diabetes risk in these answers is mostly \emph{additive}: each risk factor adds a roughly fixed amount. Boosting's small extra gain comes from combinations of factors, such as BMI mattering more at some ages than others. Which model to use therefore depends on the purpose: gradient boosting for the best score; logistic regression for a screener that a clinic must explain and audit (7 times faster, and each answer simply adds points); a decision tree for a printable flowchart.
+
+\subsection{What the years tell us}
+Diagnosed diabetes is rising, and not only because the population is aging, since the rate rose within every age band. Models age too: the risk \emph{ranking} learned in 2015 still holds in 2021, but the predicted \emph{rate} falls behind, so a deployed screener must be re-calibrated every few years. Finally, the survey itself shifts the national rate by almost two points (BRFSS 11.4\% vs.\ NHIS 9.6\% in 2021), so trends should only be compared within one survey.
+
+\subsection{Takeaways}
 \begin{enumerate}
-\item More data and better questions helped: ROC-AUC went from 0.819 to 0.845.
-\item Combining five similar models does not beat the best one; ensembles of ensembles pay off only when the members disagree.
-\item The weaker models are still useful for speed and explanation: logistic regression trains 7 times faster and only 0.012 ROC-AUC behind.
-\item Diagnosed diabetes is rising (9.4\% to 10.0\% from 2019 to 2024) within every age band.
-\item Which survey you use changes the national rate by almost 2 points.
-\item Risk patterns are stable across years, but predicted rates drift, so models need recalibration.
-\item The model misses young diabetics (34\% recall at ages 18--34).
-\item The cutoff is a policy choice: each step trades caught cases for false alarms.
+\item Survey answers are a useful screener: ROC-AUC 0.845, catching about 4 in 5 diabetics.
+\item The questions set the ceiling, not the algorithm; four questions already reach 0.816.
+\item Combining similar models does not help, because they share the same blind spots.
+\item Simpler models are nearly as good and easier to explain; choose by purpose.
+\item Diabetes is rising within every age group, and models trained on older years need re-calibration.
+\item The model misses young diabetics (34\% recall at ages 18--34), and the cutoff is a policy choice between missed cases and false alarms.
 \end{enumerate}
 
 \section{Limitations}
 All answers are self-reported, and the label means \emph{diagnosed} diabetes; undiagnosed cases count as ``no''. Some features (medication, high blood pressure) are consequences of the same doctor visits that produce a diagnosis, so they help prediction but are not causes. The models are trained without survey weights, so their scores rank risk among respondents rather than estimating national probabilities. BRFSS contributes 82\% of the rows and dominates training. We did not tune hyperparameters on the pooled data; the Stage 2 settings were reused.
 
 \section{Conclusion}
-On over one million adults, gradient boosting predicts diagnosed diabetes with ROC-AUC 0.845. Stacking and voting do not improve on it, because the five models make nearly the same predictions. The yearly data show diabetes rising across all age groups, and risk models built on older surveys rank people well but under-predict current rates. All code, the data-preparation script, a reproducible notebook and an interactive Streamlit dashboard are available at \url{https://github.com/EtRub6/CS439-Project}.
+On over one million adults, gradient boosting predicts diagnosed diabetes with ROC-AUC 0.845. Stacking and voting do not improve on it, because the five models make nearly the same predictions from the same answers; the information in the questions, not the choice of algorithm, limits accuracy. The yearly data show diabetes rising across all age groups, and risk models built on older surveys rank people well but under-predict current rates. All code, the data-preparation script, a reproducible notebook and an interactive Streamlit dashboard are available at \url{https://github.com/EtRub6/CS439-Project}.
 
 \section*{Contributions}
 E.~Rubinstein led the project, built the data pipeline, models, combining experiments and dashboard, and wrote the report. L.~Trivedi worked on the data statistics and exploration and on the presentations.

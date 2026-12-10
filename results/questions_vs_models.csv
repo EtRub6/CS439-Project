@@ -1,0 +1,5 @@
+,questions,Logistic Regression,Gradient Boosting
+All 17 questions,17.0,0.8334,0.845
+Without the 2 medicine questions,15.0,0.8224,0.8328
+"Only age, BMI, general health, high BP",4.0,0.8096,0.816
+Only age and BMI,2.0,0.746,0.7548
